@@ -16,7 +16,7 @@ public class WebClientConfig {
     }
 
     @Bean
-    public WebClient productWebClient(WebClient.Builder builder,  @Value("${services.clients.product.base-url}")String productUrl){
+    public WebClient productWebClient(WebClient.Builder builder,  @Value("${services.product.base-url}")String productUrl){
         return builder
                 .clone()
                 .baseUrl(productUrl)
@@ -27,7 +27,7 @@ public class WebClientConfig {
                 .build();
     }
     @Bean
-    public WebClient authWebClient(WebClient.Builder builder, @Value("${services.clients.auth.base-url}")String authUrl){
+    public WebClient authWebClient(WebClient.Builder builder, @Value("${services.auth.base-url}")String authUrl){
         return builder
                 .clone()
                 .baseUrl(authUrl)
