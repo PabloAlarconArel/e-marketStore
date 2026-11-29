@@ -1,6 +1,7 @@
 package org.marketstore.inventoryservice.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.marketstore.inventoryservice.client.ProductClient;
 import org.marketstore.inventoryservice.dto.request.InventoryCreateRequestDto;
 import org.marketstore.inventoryservice.dto.request.InventoryUpdateRequestDto;
 import org.marketstore.inventoryservice.dto.response.InventoryResponseDto;
@@ -22,6 +23,8 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final InventoryMapper inventoryMapper;
+    private final ProductClient productClient;
+
 
     @Override
     public Mono<InventoryResponseDto> getInventoryBySkuCode(String skuCode) {
@@ -42,14 +45,20 @@ public class InventoryServiceImpl implements InventoryService {
                                 new RuntimeException("el SKU ya existe")
                         );
                     }
-                    Inventory inventory = inventoryMapper.toInventory(request);
 
-                    inventory.setReservedQuantity(BigDecimal.ZERO);
-                    inventory.setCreateAt(LocalDateTime.now());
-                    inventory.setUpdateAt(LocalDateTime.now());
+                    return productClient.getProduct(request.getSkuCode())
+                            .switchIfEmpty(Mono.error(new IllegalArgumentException(
+                                    "producto no creado:" + request.getSkuCode()
+                            )))
+                            .then(Mono.defer(() -> {
+                                Inventory inventory = inventoryMapper.toInventory(request);
 
-                    return inventoryRepository.save(inventory);
+                                inventory.setReservedQuantity(BigDecimal.ZERO);
+                                inventory.setCreateAt(LocalDateTime.now());
+                                inventory.setUpdateAt(LocalDateTime.now());
 
+                                return inventoryRepository.save(inventory);
+                }));
                 })
                 .map(inventoryMapper::toResponse);
     }
@@ -68,3 +77,4 @@ public class InventoryServiceImpl implements InventoryService {
                 })
                 .map(inventoryMapper::toResponse);
     }
+}
