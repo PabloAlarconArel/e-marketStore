@@ -13,10 +13,10 @@ public class ServiceTokenClient {
 
     private final WebClient authWebClient;
 
-    @Value("${services.clients.auth.client-id}")
+    @Value("${services.auth.client-id}")
     private String clientId;
 
-    @Value("${services.clients.auth.client-secret}")
+    @Value("${services.auth.client-secret}")
     private String clientSecret;
 
     public ServiceTokenClient(
