@@ -1,6 +1,6 @@
-# e-marketStore
+# E-marketStore
 
-e-MarketStore is an e-commerce backend application built using microservices architecture with Spring Boot.
+E-MarketStore is an e-commerce backend application built using microservices architecture with Spring Boot.
 
 the application is divided into independent services, each responsible for a specific business domain:
 
