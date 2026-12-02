@@ -1,0 +1,138 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: marketstore-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/postgres/01-create-databases.sql:/docker-entrypoint-initdb.d/01-create-databases.sql:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - marketstore-network
+
+  mongodb:
+    image: mongo:latest
+    container_name: marketstore-mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_PRODUCT_PASSWORD: ${MONGO_PRODUCT_PASSWORD}
+      MONGO_AUTH_PASSWORD: ${MONGO_AUTH_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ./init/mongodb/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - marketstore-network
+
+  auth-service:
+    build:
+      context: ../../AuthService
+      dockerfile: Dockerfile
+    container_name: marketstore-auth
+    restart: unless-stopped
+    env_file:
+      - ../../AuthService/.env
+    ports:
+      - "8080:8080"
+    networks:
+      - marketstore-network
+
+  product-service:
+    build:
+      context: ../../ProductService
+      dockerfile: Dockerfile
+    container_name: marketstore-product
+    restart: unless-stopped
+    env_file:
+      - ../../ProductService/.env
+    ports:
+      - "8082:8082"
+    networks:
+      - marketstore-network
+
+
+  order-service:
+    build:
+      context: ../../OrderService
+      dockerfile: Dockerfile
+    container_name: marketstore-order
+    restart: unless-stopped
+    env_file:
+      - ../../OrderService/.env
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - marketstore-network
+
+
+  inventory-service:
+    build:
+      context: ../../InventoryService
+      dockerfile: Dockerfile
+    container_name: marketstore-inventory
+    restart: unless-stopped
+    env_file:
+      - ../../InventoryService/.env
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - marketstore-network
+
+
+  floci:
+    image: floci/floci:latest-compat
+    container_name: marketstore-floci
+    restart: unless-stopped
+    ports:
+      - "4566:4566"
+    environment:
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+
+      FLOCI_DEFAULT_REGION: us-east-1
+      FLOCI_DEFAULT_ACCOUNT_ID: "000000000000"
+
+      FLOCI_BASE_URL: http://host.docker.internal:4566
+
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      FLOCI_INIT_HOOKS_SHELL_EXECUTABLE: /bin/sh
+
+    volumes:
+      - ../floci/init/ready.d:/etc/floci/init/ready.d:ro
+      - ../data:/app/data
+    networks:
+      - marketstore-network
+
+
+volumes:
+  postgres_data:
+  mongodb_data:
+
+networks:
+  marketstore-network:
+    name: marketstore-network
+    driver: bridge
+
+
