@@ -41,10 +41,13 @@ public class SecurityConfig {
                         .permitAll()
                         .anyRequest()
                         .authenticated())
+                //active if you're going to use a provider client
+                /*
                 .oauth2Login(oauth2 -> oauth2
                         .userInfoEndpoint(userInfo -> userInfo.oidcUserService(customOidcUserService))
                         .defaultSuccessUrl("/api/auth/secured",true)
                 )
+                */
                 .formLogin(Customizer.withDefaults())
                 .logout(logout -> logout
                         .logoutSuccessUrl("/api/auth/")
