@@ -36,6 +36,7 @@ build/
 ### Enviroment ###
 .env
 .env.*
+!.env.example
 
 
 ### Spring Boot ###
